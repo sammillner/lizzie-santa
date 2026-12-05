@@ -266,7 +266,7 @@ footer .btn{margin-top:10px}
       <label class="field"><span>Your name (to sign the message)</span><input id="setOrganiser"></label>
       <label class="field"><span>Spend on a grown-up</span><input id="setAdultBudget" placeholder="e.g. £20"></label>
       <label class="field"><span>Spend on a child</span><input id="setChildBudget" placeholder="e.g. £15"></label>
-      <label class="field wide"><span>Anything else to tell everyone?</span><textarea id="setNote" placeholder="e.g. We swap presents on Christmas Day at Mum's"></textarea></label>
+      <label class="field wide"><span>Anything else to tell everyone?</span><textarea id="setNote" placeholder="e.g. We swap presents on Boxing Day at Mum's"></textarea></label>
     </div>
     <div id="problems"></div>
     <div class="center"><button class="btn mega" id="shuffleBtn">🎲 Do the Secret Santa! 🎲</button></div>
@@ -467,7 +467,7 @@ $('#people').addEventListener('toggle', e => {
 
 function message(e){
   const s = state.settings, L = [];
-  L.push(`Hi ${e.name}! 🎅🎄`, '', `Here's your Secret Santa for this Christmas!`, '');
+  L.push(`Hi ${e.name}! 🎅🎄`, '', `Here's your Secret Santa!`, '');
   if (e.adult) L.push(`🎁 Your grown-up to buy for: ${e.adult}` + (s.adultBudget ? ` (spend about ${s.adultBudget})` : ''));
   if (e.kids.length === 1) L.push(`🧸 Your child to buy for: ${e.kids[0]}` + (s.childBudget ? ` (spend about ${s.childBudget})` : ''));
   else if (e.kids.length > 1) L.push(`🧸 Your children to buy for: ${listJoin(e.kids)}` + (s.childBudget ? ` (spend about ${s.childBudget} each)` : ''));
@@ -838,12 +838,12 @@ function rain(chars, n = 50){
 /* ---------- countdown ---------- */
 function countdown(){
   const now = new Date();
-  if (now.getMonth() === 11 && now.getDate() === 25) return "🎅 IT'S CHRISTMAS DAY!!! 🎅";
+  if (now.getMonth() === 11 && now.getDate() === 25) return "🎅 IT'S DECEMBER 25th!!! 🎅";
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const xmas = new Date(now.getFullYear(), 11, 25);
   if (today > xmas) xmas.setFullYear(xmas.getFullYear() + 1);
   const days = Math.round((xmas - today) / 864e5);
-  return `🎄 ${days} sleep${days === 1 ? '' : 's'} till Christmas! 🎄`;
+  return `🎄 ${days} sleep${days === 1 ? '' : 's'} till December 25th! 🎄`;
 }
 $('#countdown').textContent = countdown();
 
