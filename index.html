@@ -21,24 +21,26 @@
 const CONFIG = {
   organiserName: "Lizzie",
   adultBudget: "£20",
-  childBudget: "£15",
+  childBudget: "£20",
   note: "",
   adults: [
-    { name: "Lizzie",  family: "Smith", role: "both" },
-    { name: "Dave",    family: "Smith", role: "both" },
-    { name: "Emma",    family: "Jones", role: "both" },
-    { name: "Tom",     family: "Jones", role: "both" },
-    { name: "Priya",   family: "Patel", role: "both" },
-    { name: "Raj",     family: "Patel", role: "both" },
-    { name: "Grandma", family: "Gran",  role: "kids" },
-    { name: "Grandad", family: "Gran",  role: "kids" }
+    { name: "Lizzie",  family: "Lizzie", role: "both" },
+    { name: "Sam",    family: "Sam and Sophie", role: "both" },
+    { name: "Sophie",    family: "Sam and Sophie", role: "kids" },
+    { name: "Caleb",     family: "Caleb", role: "both" },
+    { name: "Pete",   family: "Pete and Sarah", role: "both" },
+    { name: "Sarah",     family: "Pete and Sarah", role: "both" },
+    { name: "Nana/Mum", family: "Nana",  role: "kids" },
+    { name: "Annie", family: "Annie and John",  role: "kids" }
   ],
   children: [
-    { name: "Alfie", family: "Smith", joining: true },
-    { name: "Rosie", family: "Smith", joining: true },
-    { name: "Max",   family: "Jones", joining: true },
-    { name: "Ava",   family: "Patel", joining: true },
-    { name: "Leo",   family: "Patel", joining: true }
+    { name: "Chloe", family: "Pete and Sarah", joining: true },
+    { name: "Reuben", family: "Pete and Sarah", joining: true },
+    { name: "Eli",   family: "Sam and Sophie", joining: true },
+    { name: "Phoebe",   family: "Sam and Sophie", joining: true },
+    { name: "Hope",   family: "Annie and John", joining: true },
+    { name: "Abel",   family: "Annie and John", joining: true },
+    { name: "JJ",   family: "Annie and John", joining: true }
   ]
 };
 </script>
@@ -126,6 +128,16 @@ input:focus,textarea:focus,button:focus-visible{outline:4px solid var(--gold);ou
 .seg button.on.both,.seg button.on.yes{background:var(--green)}
 .seg button.on.kids{background:#c2410c}
 .seg button.on.out,.seg button.on.no{background:#666}
+.fam{margin:12px 0;border:3px solid #f0d9b5;border-radius:18px;background:#fffdf7;overflow:hidden}
+.fam>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:58px;font-weight:900;font-size:1.2rem}
+.fam>summary::-webkit-details-marker{display:none}
+.fam>summary::before{content:"\25B6";font-size:.9rem;color:var(--red);transition:transform .2s}
+.fam[open]>summary::before{transform:rotate(90deg)}
+.fam[open]>summary{border-bottom:3px solid #f0d9b5;background:#fff6dc}
+.fam .dot{width:18px;height:18px;border-radius:50%;flex:0 0 auto}
+.fam .famnames{flex:1;min-width:0;font-weight:700;font-size:.95rem;color:#7a5a3a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fam[open] .famnames{display:none}
+.fam .body{padding:2px 12px 8px}
 .empty{font-style:italic;color:#7a5a3a}
 .empty.big{font-size:1.2rem;text-align:center;padding:14px}
 
@@ -212,7 +224,7 @@ footer .btn{margin-top:10px}
   <!-- STEP 1 -->
   <section class="card">
     <h2><span class="num">1</span> Who's joining in?</h2>
-    <p class="hint">Give everyone a <b>family</b> name. People in the same family never get each other.</p>
+    <p class="hint">Give everyone a <b>family</b> name. People in the same family never get each other. Tap a family to open it.</p>
     <datalist id="famlist"></datalist>
 
     <div id="people">
@@ -427,11 +439,31 @@ function renderMeta(){
     if (p) row.style.borderLeftColor = famColour(p.family);
   });
 }
+const openFams = new Set();   // empty = every family starts collapsed
+function famGroups(list, kind, rowFn){
+  const groups = {};
+  list.forEach(p => {
+    const k = (p.family || '').trim().toLowerCase();
+    (groups[k] = groups[k] || { label: (p.family || '').trim(), items: [] }).items.push(p);
+  });
+  const keys = Object.keys(groups).sort((a, b) => a === '' ? 1 : b === '' ? -1 : a.localeCompare(b));
+  return keys.map(k => {
+    const g = groups[k], id = kind + ':' + k, label = k ? g.label : 'No family set';
+    return `<details class="fam" data-key="${esc(id)}" ${openFams.has(id) ? 'open' : ''}>
+      <summary><span class="dot" style="background:${famColour(g.label)}"></span><span>${esc(label)} (${g.items.length})</span><span class="famnames">${esc(g.items.map(p => p.name || '?').join(', '))}</span></summary>
+      <div class="body">${g.items.map(rowFn).join('')}</div></details>`;
+  }).join('');
+}
 function renderPeople(){
-  $('#adultList').innerHTML = state.adults.length ? state.adults.map(adultRow).join('') : '<p class="empty">No grown-ups yet. Add some below.</p>';
-  $('#childList').innerHTML = state.children.length ? state.children.map(childRow).join('') : '<p class="empty">No children yet. Add some below.</p>';
+  $('#adultList').innerHTML = state.adults.length ? famGroups(state.adults, 'adult', adultRow) : '<p class="empty">No grown-ups yet. Add some below.</p>';
+  $('#childList').innerHTML = state.children.length ? famGroups(state.children, 'child', childRow) : '<p class="empty">No children yet. Add some below.</p>';
   renderMeta();
 }
+$('#people').addEventListener('toggle', e => {
+  const d = e.target;
+  if (!d.classList || !d.classList.contains('fam')) return;
+  if (d.open) openFams.add(d.dataset.key); else openFams.delete(d.dataset.key);
+}, true);
 
 function message(e){
   const s = state.settings, L = [];
@@ -493,8 +525,17 @@ function edited(){
 $('#people').addEventListener('change', e => {
   const inp = e.target.closest('.in'); if (!inp) return;
   const p = findPerson(inp.closest('.person')); if (!p) return;
+  const row = inp.closest('.person'), kind = row.dataset.kind;
   p[inp.dataset.f] = inp.value.trim();
-  edited(); renderMeta();
+  edited();
+  if (inp.dataset.f === 'family'){
+    openFams.add(kind + ':' + p.family.toLowerCase());   // follow the person into their new family
+    renderPeople();
+  } else {
+    const d = inp.closest('.fam');
+    if (d) d.querySelector('.famnames').textContent = [...d.querySelectorAll('.person')].map(r => (findPerson(r) || {}).name || '?').join(', ');
+    renderMeta();
+  }
 });
 $('#people').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -514,14 +555,18 @@ $('#people').addEventListener('click', e => {
 function addAdult(){
   const name = $('#newAdultName').value.trim();
   if (!name){ toast('✏️ Type a name first'); $('#newAdultName').focus(); return; }
-  state.adults.push({ id: uid(), name, family: $('#newAdultFam').value.trim(), role: $('#newAdultRole').value });
+  const fam = $('#newAdultFam').value.trim();
+  state.adults.push({ id: uid(), name, family: fam, role: $('#newAdultRole').value });
+  openFams.add('adult:' + fam.toLowerCase());
   $('#newAdultName').value = ''; $('#newAdultName').focus();
   edited(); renderPeople(); sparkle(); toast(`🎉 ${name} added!`);
 }
 function addChild(){
   const name = $('#newChildName').value.trim();
   if (!name){ toast('✏️ Type a name first'); $('#newChildName').focus(); return; }
-  state.children.push({ id: uid(), name, family: $('#newChildFam').value.trim(), joining: true });
+  const fam = $('#newChildFam').value.trim();
+  state.children.push({ id: uid(), name, family: fam, joining: true });
+  openFams.add('child:' + fam.toLowerCase());
   $('#newChildName').value = ''; $('#newChildName').focus();
   edited(); renderPeople(); sparkle(); toast(`🎉 ${name} added!`);
 }
